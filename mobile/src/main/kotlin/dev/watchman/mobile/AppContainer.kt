@@ -1,0 +1,28 @@
+package dev.watchman.mobile
+
+import android.content.Context
+import dev.watchman.core.RuleEngine
+import dev.watchman.mobile.alerts.AndroidNotificationAlertSink
+import dev.watchman.mobile.data.InMemoryAlertLogRepository
+import dev.watchman.mobile.data.InMemoryRuleRepository
+import dev.watchman.mobile.data.InMemoryRuleStateRepository
+import dev.watchman.mobile.data.InMemorySignalRepository
+import dev.watchman.mobile.pipeline.SignalIngestionPipeline
+
+class AppContainer(context: Context) {
+    val signalRepository = InMemorySignalRepository()
+    val ruleRepository = InMemoryRuleRepository()
+    val ruleStateRepository = InMemoryRuleStateRepository()
+    val alertLogRepository = InMemoryAlertLogRepository()
+    val ruleEngine = RuleEngine()
+    val alertSink = AndroidNotificationAlertSink(context.applicationContext)
+
+    val ingestionPipeline = SignalIngestionPipeline(
+        signalRepository = signalRepository,
+        ruleRepository = ruleRepository,
+        ruleStateRepository = ruleStateRepository,
+        alertLogRepository = alertLogRepository,
+        ruleEngine = ruleEngine,
+        alertSink = alertSink,
+    )
+}
