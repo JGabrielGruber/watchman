@@ -25,4 +25,14 @@ class AppContainer(context: Context) {
         ruleEngine = ruleEngine,
         alertSink = alertSink,
     )
+
+    companion object {
+        @Volatile
+        private var instance: AppContainer? = null
+
+        fun get(context: Context): AppContainer =
+            instance ?: synchronized(this) {
+                instance ?: AppContainer(context.applicationContext).also { instance = it }
+            }
+    }
 }

@@ -37,7 +37,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val collector = BatterySignalCollector(this)
-        val publisher = LoggingSignalPublisher()
+        val publisher = WearableDataLayerPublisher(this)
 
         setContent {
             WearStatusScreen(
@@ -110,7 +110,7 @@ private fun WearStatusScreen(
                         lastPercent = payload?.percent
                         lastCharging = payload?.isCharging ?: false
                         scope.launch {
-                            status = if (publish(sample).isSuccess) "Queued" else "Failed"
+                            status = if (publish(sample).isSuccess) "Sent" else "Failed"
                         }
                     }
                     .padding(horizontal = 18.dp, vertical = 8.dp),
