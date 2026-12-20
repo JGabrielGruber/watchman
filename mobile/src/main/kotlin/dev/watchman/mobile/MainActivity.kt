@@ -141,6 +141,11 @@ private fun WatchmanDashboard(container: AppContainer) {
                     container.checkWatchdogs(overrideLatestSamples = listOf(stale))
                 }
             }
+            ActionChip("Escalate +15m") {
+                scope.launch {
+                    container.checkEscalations(nowOverride = Instant.now().plus(Duration.ofMinutes(16)))
+                }
+            }
         }
 
         SectionTitle("Active Rules")

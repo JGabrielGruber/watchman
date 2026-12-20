@@ -2,6 +2,9 @@ package dev.watchman.mobile
 
 import android.content.Context
 import dev.watchman.core.AlertEvent
+import dev.watchman.core.EscalationDefaults
+import dev.watchman.core.EscalationEngine
+import dev.watchman.core.EscalationState
 import dev.watchman.core.RuleEngine
 import dev.watchman.core.SignalSample
 import dev.watchman.core.WatchdogDefaults
@@ -15,6 +18,9 @@ import dev.watchman.mobile.data.SqliteSignalRepository
 import dev.watchman.mobile.data.WatchmanDatabaseHelper
 import dev.watchman.mobile.pipeline.SignalIngestionPipeline
 import kotlinx.coroutines.flow.first
+import java.time.Clock
+import java.time.Instant
+import java.time.ZoneOffset
 import java.util.UUID
 
 class AppContainer(context: Context) {
@@ -28,6 +34,9 @@ class AppContainer(context: Context) {
     val watchdogEngine = WatchdogEngine()
     val watchdogRules = WatchdogDefaults.initialWatchdogs()
     private var watchdogStates: Map<String, WatchdogState> = emptyMap()
+    val escalationEngine = EscalationEngine()
+    val escalationPolicies = EscalationDefaults.initialPolicies()
+    private var escalationStates: Map<String, EscalationState> = emptyMap()
     val alertSink = AndroidNotificationAlertSink(context.applicationContext)
 
     val ingestionPipeline = SignalIngestionPipeline(
@@ -62,6 +71,40 @@ class AppContainer(context: Context) {
                 sampleId = trigger.lastSample.id,
                 triggeredAt = trigger.triggeredAt,
                 tags = trigger.lastSample.tags,
+            )
+        }
+        for (event in emitted) {
+            alertLogRepository.record(event)
+            alertSink.dispatch(event)
+        }
+        return emitted
+    }
+
+    suspend fun checkEscalations(nowOverride: Instant? = null): List<AlertEvent> {
+        val engine = if (nowOverride != null) {
+            EscalationEngine(Clock.fixed(nowOverride, ZoneOffset.UTC))
+        } else {
+            escalationEngine
+        }
+        val alerts = alertLogRepository.observeAlerts().first()
+        val batch = engine.evaluate(
+            alerts = alerts,
+            policies = escalationPolicies,
+            currentStates = escalationStates,
+        )
+        escalationStates = batch.updatedStates
+
+        val emitted = batch.triggers.map { trigger ->
+            AlertEvent(
+                id = UUID.randomUUID().toString(),
+                ruleId = trigger.policy.id,
+                ruleName = "${trigger.alert.ruleName} [ESCALATED]",
+                level = trigger.nextLevel,
+                message = "${trigger.alert.sourceNodeId}: ${trigger.reason}",
+                sourceNodeId = trigger.alert.sourceNodeId,
+                sampleId = trigger.alert.sampleId,
+                triggeredAt = trigger.escalatedAt,
+                tags = trigger.alert.tags,
             )
         }
         for (event in emitted) {
