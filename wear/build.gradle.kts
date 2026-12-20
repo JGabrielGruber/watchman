@@ -40,4 +40,5 @@ dependencies {
     implementation(libs.androidx.wear.compose.material3)
     implementation(libs.kotlinx.coroutines.play.services)
     implementation(libs.play.services.wearable)
+    implementation(libs.androidx.work.runtime.ktx)
 }

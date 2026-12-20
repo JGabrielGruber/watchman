@@ -38,6 +38,7 @@ dependencies {
     implementation(libs.androidx.compose.foundation)
     implementation(libs.kotlinx.coroutines.play.services)
     implementation(libs.play.services.wearable)
+    implementation(libs.androidx.work.runtime.ktx)
 
     constraints {
         // Align with cached transitive version brought in by Compose / Wear Compose.

@@ -38,6 +38,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val collector = BatterySignalCollector(this)
         val publisher = WearableDataLayerPublisher(this)
+        BatteryReportScheduler.schedule(this)
 
         setContent {
             WearStatusScreen(
