@@ -128,6 +128,19 @@ private fun WatchmanDashboard(container: AppContainer) {
                     inject(70, false, now)
                 }
             }
+            ActionChip("Stale 50m") {
+                scope.launch {
+                    val stale = SignalSample(
+                        id = UUID.randomUUID().toString(),
+                        sourceNodeId = "galaxy-watch-7",
+                        type = SignalType.BATTERY,
+                        observedAt = Instant.now().minus(Duration.ofMinutes(50)),
+                        payload = SignalPayload.Battery(percent = 26, isCharging = false),
+                        tags = setOf(SignalTags.SYNTHETIC, SignalTags.DEBUG_INJECTOR),
+                    )
+                    container.checkWatchdogs(overrideLatestSamples = listOf(stale))
+                }
+            }
         }
 
         SectionTitle("Active Rules")
